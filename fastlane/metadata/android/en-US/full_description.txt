@@ -1,4 +1,4 @@
-K-Share is a fast, offline, encrypted file transfer and package installer app for Android phones, Wear OS watches, and any browser. No cloud, no accounts, no ads, and no tracking — files stream directly over your local network.
+Cairo is a fast, offline, encrypted file transfer and package installer app for Android phones, Wear OS watches, and any browser. No cloud, no accounts, no ads, and no tracking — files stream directly over your local network.
 
 Encrypted Parallel Transfers & LAN Discovery
 - Direct Wi-Fi transfers over up to 3 parallel TCP streams encrypted with AES-256-GCM and per-chunk + full-file SHA-256 verification.
@@ -16,4 +16,4 @@ Package Installer & File Manager
 - Built-in file manager with drag-to-select, folder auto-ZIP, ZIP extraction (with Zip-Slip and zip-bomb protection), EXIF thumbnails, and AMOLED text viewer.
 - Companion Wear OS app with Ambient (AOD) support, watch file browser, notes, and package installer.
 
-Note for Wear OS users: The companion Wear OS APK (K-Share-watch-*.apk) can be downloaded directly from the in-app updater or the GitHub Releases page.
+Note for Wear OS users: The companion Wear OS APK (Cairo-watch-*.apk) can be downloaded directly from the in-app updater or the GitHub Releases page.

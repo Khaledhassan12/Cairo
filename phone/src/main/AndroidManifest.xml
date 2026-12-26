@@ -72,29 +72,32 @@
         android:banner="@drawable/tv_banner"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="K-Share"
+        android:label="Cairo/كايرو"
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.KShare.Splash">
+        android:theme="@style/Theme.Cairo.Splash">
 
         <activity
-            android:name=".MainActivity"
+            android:name="cairo.mother.worlds.phone.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.KShare.Splash">
+            android:theme="@style/Theme.Cairo.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
-            <!-- Akıllı QR -> K-Share oturumuna veya doğrudan LAN eşleşmesine katılım -->
+            <!-- Akıllı QR -> Cairo/كايرو oturumuna veya doğrudan LAN eşleşmesine katılım -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cairo" android:host="join" />
+                <data android:scheme="cairo" android:host="pair" />
+                <!-- Eski QR kodları için geriye dönük uyumluluk -->
                 <data android:scheme="kshare" android:host="join" />
                 <data android:scheme="kshare" android:host="pair" />
             </intent-filter>
@@ -106,11 +109,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
+                    android:host="khaledhassan12.github.io"
+                    android:pathPrefix="/Cairo/pair" />
+            </intent-filter>
+
+            <!-- Eski HTTPS Quick Pair linkleri için geriye dönük uyumluluk -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
                     android:host="kazikate.github.io"
                     android:pathPrefix="/K-Share/pair" />
             </intent-filter>
 
-            <!-- Başka uygulamalardan Paylaş -> K-Share -->
+            <!-- Başka uygulamalardan Paylaş -> Cairo -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -123,9 +137,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Sistem geneli "Birlikte aç" -> K-Share Paket Yükleyici (APK / APKS / XAPK / APKM) -->
+        <!-- Sistem geneli "Birlikte aç" -> Cairo Paket Yükleyici (APK / APKS / XAPK / APKM) -->
         <activity
-            android:name=".ExternalInstallActivity"
+            android:name="cairo.mother.worlds.phone.ExternalInstallActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/label_package_installer"
@@ -162,13 +176,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Sistem geneli "Birlikte aç" -> K-Share Metin Görüntüleyici (TXT / LOG / JSON / MD / XML) -->
+        <!-- Sistem geneli "Birlikte aç" -> Cairo Metin Görüntüleyici (TXT / LOG / JSON / MD / XML) -->
         <activity
-            android:name=".ExternalTextViewerActivity"
+            android:name="cairo.mother.worlds.phone.ExternalTextViewerActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/label_text_viewer"
-            android:theme="@style/Theme.KShare.Splash">
+            android:theme="@style/Theme.Cairo.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -191,21 +205,21 @@
 
         <!-- Split APK (.apks / .xapk / .apkm) ve güncelleme kurulum sonucu -->
         <receiver
-            android:name=".InstallResultReceiver"
+            android:name="cairo.mother.worlds.phone.InstallResultReceiver"
             android:exported="false" />
 
         <!-- Arka Plan Transfer Servisi + Now Bar / Live Updates -->
         <service
-            android:name=".TransferForegroundService"
+            android:name="cairo.mother.worlds.phone.TransferForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- Hızlı Ayarlar (Quick Settings) Alıcı Kutucuğu -->
         <service
-            android:name=".ReceiveTileService"
+            android:name="cairo.mother.worlds.phone.ReceiveTileService"
             android:exported="true"
-            android:icon="@drawable/ic_kshare_tile"
-            android:label="K-Share"
+            android:icon="@drawable/ic_cairo_tile"
+            android:label="Cairo/كايرو"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

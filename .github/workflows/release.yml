@@ -1,4 +1,4 @@
-name: Release K-Share
+name: Release Cairo
 
 on:
   push:
@@ -32,15 +32,15 @@ jobs:
 
       - name: Decode keystore
         env:
-          KEYSTORE_SECRET: ${{ secrets.KEYSTORE_SECRET || secrets.KSHARE_KEYSTORE_BASE64 || secrets.KSHARE_KEYSTORE_B64 || secrets.KSHARE_KEYSTORE }}
+          KEYSTORE_SECRET: ${{ secrets.KEYSTORE_SECRET || secrets.CAIRO_KEYSTORE_BASE64 || secrets.CAIRO_KEYSTORE_B64 || secrets.CAIRO_KEYSTORE }}
         run: |
           if [ -z "$KEYSTORE_SECRET" ]; then
             echo "::error::KEYSTORE_SECRET is not set in GitHub Secrets."
             exit 1
           fi
-          echo "$KEYSTORE_SECRET" | base64 -d > kshare.jks
-          ls -lh kshare.jks
-          test -s kshare.jks
+          echo "$KEYSTORE_SECRET" | base64 -d > cairo.jks
+          ls -lh cairo.jks
+          test -s cairo.jks
 
       - name: Set release version
         env:
@@ -63,8 +63,8 @@ jobs:
           VER="${TAG#v}"
           CODE=$(git rev-list --count HEAD)
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          echo "KSHARE_VERSION_NAME=$VER" >> "$GITHUB_ENV"
-          echo "KSHARE_VERSION_CODE=$((100 + CODE * 2 + 1))" >> "$GITHUB_ENV"
+          echo "CAIRO_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+          echo "CAIRO_VERSION_CODE=$((100 + CODE * 2 + 1))" >> "$GITHUB_ENV"
 
       - name: Run Unit Tests
         run: |
@@ -73,22 +73,22 @@ jobs:
 
       - name: Build Release APKs
         env:
-          KSHARE_KEYSTORE_PASSWORD: ${{ secrets.KSHARE_KEYSTORE_PASSWORD }}
-          KSHARE_KEY_ALIAS: ${{ secrets.KSHARE_KEY_ALIAS }}
-          KSHARE_KEY_PASSWORD: ${{ secrets.KSHARE_KEY_PASSWORD }}
+          CAIRO_KEYSTORE_PASSWORD: ${{ secrets.CAIRO_KEYSTORE_PASSWORD }}
+          CAIRO_KEY_ALIAS: ${{ secrets.CAIRO_KEY_ALIAS }}
+          CAIRO_KEY_PASSWORD: ${{ secrets.CAIRO_KEY_PASSWORD }}
         run: ./gradlew :phone:assembleRelease :wear:assembleRelease --stacktrace
 
       - name: Prepare release assets
         run: |
           mkdir -p release-assets
-          cp phone/build/outputs/apk/release/*.apk "release-assets/K-Share-phone-${KSHARE_VERSION_NAME}.apk"
-          cp wear/build/outputs/apk/release/*.apk "release-assets/K-Share-watch-${KSHARE_VERSION_NAME}.apk"
+          cp phone/build/outputs/apk/release/*.apk "release-assets/Cairo-phone-${CAIRO_VERSION_NAME}.apk"
+          cp wear/build/outputs/apk/release/*.apk "release-assets/Cairo-watch-${CAIRO_VERSION_NAME}.apk"
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: K-Share ${{ env.RELEASE_TAG }}
+          name: Cairo ${{ env.RELEASE_TAG }}
           body_path: RELEASE_NOTES.md
           files: release-assets/*

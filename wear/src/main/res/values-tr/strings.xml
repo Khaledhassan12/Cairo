@@ -17,13 +17,13 @@
     <string name="percent_format">%%%1$d</string>
 
     <!-- Sistem Geneli Etiketler -->
-    <string name="label_package_installer">K-Share Paket Yükleyici</string>
+    <string name="label_package_installer">Cairo Paket Yükleyici</string>
 
     <!-- Hatalar -->
     <string name="error_open_wifi">Wi-Fi ayarları açılamadı</string>
     <string name="error_delete_failed">Silinemedi</string>
     <string name="error_cannot_send_folder">Klasör gönderilemez</string>
-    <string name="error_no_access_screen">Saatte bu izin ekranı yok, adb ile verilir. K-Share klasörü yine de çalışır.</string>
+    <string name="error_no_access_screen">Saatte bu izin ekranı yok, adb ile verilir. Cairo klasörü yine de çalışır.</string>
 
     <!-- Ana Ekran -->
     <string name="home_send">Gönder</string>
@@ -68,8 +68,8 @@
     <string name="action_clear_selection">Seçimi bırak</string>
     <string name="action_grant_access">Erişim ver</string>
     <string name="action_grant_access_sub">Tüm dosyaları gör</string>
-    <string name="kshare_folder">K-Share klasörü</string>
-    <string name="kshare_folder_sub">Alınan dosyalar</string>
+    <string name="cairo_folder">Cairo klasörü</string>
+    <string name="cairo_folder_sub">Alınan dosyalar</string>
     <string name="loading">Yükleniyor…</string>
     <string name="empty_or_no_access">Boş ya da erişim yok</string>
     <string name="file_folder">Klasör</string>

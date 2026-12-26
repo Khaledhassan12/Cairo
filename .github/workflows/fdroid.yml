@@ -32,15 +32,15 @@ jobs:
 
       - name: Decode signing keystore
         env:
-          KEYSTORE_B64: ${{ secrets.KSHARE_KEYSTORE_B64 }}
+          KEYSTORE_B64: ${{ secrets.CAIRO_KEYSTORE_B64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kshare.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/cairo.jks"
 
-      - name: Download latest K-Share APK from GitHub Releases
+      - name: Download latest Cairo APK from GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p "$RUNNER_TEMP/release_apks" pages/fdroid/repo pages/fdroid/metadata/com.kshare.app
+          mkdir -p "$RUNNER_TEMP/release_apks" pages/fdroid/repo pages/fdroid/metadata/Banzema.Cairo
           gh release download --repo "${{ github.repository }}" \
             --pattern "*.apk" \
             --dir "$RUNNER_TEMP/release_apks"
@@ -55,36 +55,36 @@ jobs:
           done
 
           if [ -z "$(ls -A pages/fdroid/repo/*.apk 2>/dev/null)" ]; then
-            echo "Hata: Son sürümde K-Share APK dosyası bulunamadı!"
+            echo "Hata: Son sürümde Cairo APK dosyası bulunamadı!"
             exit 1
           fi
 
       - name: Copy Fastlane metadata and icon
         run: |
           if [ -d fastlane/metadata/android/en-US ]; then
-            cp -r fastlane/metadata/android/en-US pages/fdroid/metadata/com.kshare.app/
+            cp -r fastlane/metadata/android/en-US pages/fdroid/metadata/Banzema.Cairo/
           fi
           if [ -f docs/icon.png ]; then
             cp docs/icon.png pages/fdroid/repo/icon.png
-            mkdir -p pages/fdroid/metadata/com.kshare.app/en-US/images
-            cp docs/icon.png pages/fdroid/metadata/com.kshare.app/en-US/images/icon.png
+            mkdir -p pages/fdroid/metadata/Banzema.Cairo/en-US/images
+            cp docs/icon.png pages/fdroid/metadata/Banzema.Cairo/en-US/images/icon.png
           fi
 
       - name: Build F-Droid repository index
         env:
-          KEY_ALIAS: ${{ secrets.KSHARE_KEY_ALIAS }}
-          STORE_PASS: ${{ secrets.KSHARE_KEYSTORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.KSHARE_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CAIRO_KEY_ALIAS }}
+          STORE_PASS: ${{ secrets.CAIRO_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.CAIRO_KEY_PASSWORD }}
         run: |
           EFFECTIVE_KEY_PASS="${KEY_PASS:-$STORE_PASS}"
 
           cat > pages/fdroid/config.yml <<EOF
-          repo_url: "https://kazikate.github.io/K-Share/fdroid/repo"
-          repo_name: "K-Share F-Droid Repo"
+          repo_url: "https://khaledhassan12.github.io/Cairo/fdroid/repo"
+          repo_name: "Cairo F-Droid Repo"
           repo_icon: "icon.png"
           repo_description: "Fast, offline, encrypted file transfer for Android phones and Android TV."
           archive_older: 0
-          keystore: "$RUNNER_TEMP/kshare.jks"
+          keystore: "$RUNNER_TEMP/cairo.jks"
           repo_keyalias: "$KEY_ALIAS"
           keystorepass: "$STORE_PASS"
           keypass: "$EFFECTIVE_KEY_PASS"
@@ -97,17 +97,17 @@ jobs:
           # Güvenlik: Keystore yolu içeren config.yml Pages'a yüklenmesin
           rm -f config.yml
 
-          # Kök adrese (https://kazikate.github.io/K-Share/) gelenleri repoya yönlendir
+          # Kök adrese (https://khaledhassan12.github.io/Cairo/) gelenleri repoya yönlendir
           cat > ../index.html <<'HTML'
           <!doctype html>
           <html>
             <head>
               <meta charset="utf-8">
               <meta http-equiv="refresh" content="0; url=fdroid/repo/">
-              <title>K-Share F-Droid Repo</title>
+              <title>Cairo F-Droid Repo</title>
             </head>
             <body>
-              <p>Redirecting to <a href="fdroid/repo/">K-Share F-Droid Repo</a>…</p>
+              <p>Redirecting to <a href="fdroid/repo/">Cairo F-Droid Repo</a>…</p>
             </body>
           </html>
           HTML
@@ -121,7 +121,7 @@ jobs:
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>K-Share Quick Pair</title>
+              <title>Cairo Quick Pair</title>
               <style>
                 body { font-family: system-ui, sans-serif; background: #111; color: #eee; display: grid; place-items: center; min-height: 100vh; margin: 0; text-align: center; }
                 a { display: inline-block; margin-top: 12px; padding: 12px 22px; border-radius: 999px; background: #4f7cff; color: #fff; text-decoration: none; font-weight: 600; }
@@ -129,11 +129,11 @@ jobs:
             </head>
             <body>
               <div>
-                <p>Opening K-Share…</p>
-                <a id="open" href="kshare://pair">Open in K-Share</a>
+                <p>Opening Cairo…</p>
+                <a id="open" href="cairo://pair">Open in Cairo/كايرو</a>
               </div>
               <script>
-                const target = "kshare://pair" + location.search;
+                const target = "cairo://pair" + location.search;
                 document.getElementById("open").href = target;
                 location.replace(target);
               </script>
@@ -143,11 +143,11 @@ jobs:
 
       - name: Print Repo SHA-256 Fingerprint
         env:
-          KEY_ALIAS: ${{ secrets.KSHARE_KEY_ALIAS }}
-          STORE_PASS: ${{ secrets.KSHARE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CAIRO_KEY_ALIAS }}
+          STORE_PASS: ${{ secrets.CAIRO_KEYSTORE_PASSWORD }}
         run: |
           FP=$(keytool -list -v \
-            -keystore "$RUNNER_TEMP/kshare.jks" \
+            -keystore "$RUNNER_TEMP/cairo.jks" \
             -alias "$KEY_ALIAS" \
             -storepass "$STORE_PASS" \
             | grep -m1 "SHA256:" \
@@ -155,7 +155,7 @@ jobs:
             | tr '[:lower:]' '[:upper:]')
           echo "========================================================"
           echo "F-DROID REPO FINGERPRINT: $FP"
-          echo "README LINK: https://kazikate.github.io/K-Share/fdroid/repo?fingerprint=$FP"
+          echo "README LINK: https://khaledhassan12.github.io/Cairo/fdroid/repo?fingerprint=$FP"
           echo "========================================================"
 
       - name: Configure GitHub Pages

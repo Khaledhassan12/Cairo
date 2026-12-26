@@ -31,8 +31,8 @@ jobs:
           TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.0")
           CODE=$(git rev-list --count HEAD)
           VER="${TAG#v}-dev.${CODE}"
-          echo "KSHARE_VERSION_NAME=$VER" >> "$GITHUB_ENV"
-          echo "KSHARE_VERSION_CODE=$((100 + CODE * 2))" >> "$GITHUB_ENV"
+          echo "CAIRO_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+          echo "CAIRO_VERSION_CODE=$((100 + CODE * 2))" >> "$GITHUB_ENV"
 
       - name: Run Unit Tests
         run: |
@@ -42,31 +42,31 @@ jobs:
       - name: Decode Keystore
         if: github.event_name != 'pull_request'
         env:
-          KEYSTORE_SECRET: ${{ secrets.KSHARE_KEYSTORE_B64 }}
+          KEYSTORE_SECRET: ${{ secrets.CAIRO_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_SECRET" ]; then
-            echo "$KEYSTORE_SECRET" | base64 -d > kshare.jks
-            ls -lh kshare.jks
-            test -s kshare.jks
+            echo "$KEYSTORE_SECRET" | base64 -d > cairo.jks
+            ls -lh cairo.jks
+            test -s cairo.jks
           else
-            echo "KSHARE_KEYSTORE_B64 secret is missing!"
+            echo "CAIRO_KEYSTORE_B64 secret is missing!"
             exit 1
           fi
 
       - name: Build Signed Release APKs
         if: github.event_name != 'pull_request'
         env:
-          KSHARE_KEYSTORE_PASSWORD: ${{ secrets.KSHARE_KEYSTORE_PASSWORD }}
-          KSHARE_KEYSTORE_ALIAS: ${{ secrets.KSHARE_KEYSTORE_ALIAS }}
-          KSHARE_KEY_ALIAS: ${{ secrets.KSHARE_KEY_ALIAS }}
-          KSHARE_KEY_PASSWORD: ${{ secrets.KSHARE_KEY_PASSWORD }}
+          CAIRO_KEYSTORE_PASSWORD: ${{ secrets.CAIRO_KEYSTORE_PASSWORD }}
+          CAIRO_KEYSTORE_ALIAS: ${{ secrets.CAIRO_KEYSTORE_ALIAS }}
+          CAIRO_KEY_ALIAS: ${{ secrets.CAIRO_KEY_ALIAS }}
+          CAIRO_KEY_PASSWORD: ${{ secrets.CAIRO_KEY_PASSWORD }}
         run: ./gradlew :phone:assembleRelease :wear:assembleRelease --stacktrace
 
       - name: Upload Phone Release APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: kshare-phone-release
+          name: cairo-phone-release
           retention-days: 14
           path: phone/build/outputs/apk/release/*.apk
 
@@ -74,6 +74,6 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: kshare-wear-release
+          name: cairo-wear-release
           retention-days: 14
           path: wear/build/outputs/apk/release/*.apk

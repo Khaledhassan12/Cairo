@@ -1,12 +1,12 @@
 name: 🐛 Bug Report
-description: Report a crash, transfer issue, or unexpected behavior in K-Share.
+description: Report a crash, transfer issue, or unexpected behavior in Cairo.
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve **K-Share**! Please fill out the details below so I can reproduce and fix the issue quickly.
+        Thanks for helping improve **Cairo**! Please fill out the details below so I can reproduce and fix the issue quickly.
 
   - type: dropdown
     id: platform
@@ -42,7 +42,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: K-Share Version
+      label: Cairo Version
       description: Found in Settings → About (mention both Phone & Watch versions if applicable).
       placeholder: "e.g. Phone v2.6.0 / Watch v2.6.0"
     validations:
@@ -70,7 +70,7 @@ body:
     attributes:
       label: Steps to Reproduce
       placeholder: |
-        1. Open K-Share on...
+        1. Open Cairo on...
         2. Tap on...
         3. See error...
     validations:
@@ -88,7 +88,7 @@ body:
     attributes:
       label: Pre-submission Checklist
       options:
-        - label: I tested on the latest release of K-Share (both devices updated if transferring).
+        - label: I tested on the latest release of Cairo (both devices updated if transferring).
           required: true
         - label: I checked existing issues to make sure this isn't a duplicate.
           required: true

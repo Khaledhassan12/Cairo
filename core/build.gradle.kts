@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.kshare.core"
+    namespace = "khaled.banzema.cairo.core"
     compileSdk = 37
     defaultConfig { minSdk = 29 }
 }

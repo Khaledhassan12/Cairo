@@ -4,40 +4,40 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val kshareKeystore = rootProject.file("kshare.jks")
+val cairoKeystore = rootProject.file("cairo.jks")
 fun envOr(name: String, fallback: String): String = System.getenv(name)?.takeIf { it.isNotEmpty() } ?: fallback
-val kshareStorePassword = System.getenv("KSHARE_KEYSTORE_PASSWORD").orEmpty()
-val kshareKeyAlias = System.getenv("KSHARE_KEY_ALIAS").orEmpty()
-val kshareKeyPassword = System.getenv("KSHARE_KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: kshareStorePassword
-val hasReleaseSigning = kshareKeystore.exists() && kshareStorePassword.isNotEmpty() && kshareKeyAlias.isNotEmpty()
+val cairoStorePassword = System.getenv("CAIRO_KEYSTORE_PASSWORD").orEmpty()
+val cairoKeyAlias = System.getenv("CAIRO_KEY_ALIAS").orEmpty()
+val cairoKeyPassword = System.getenv("CAIRO_KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: cairoStorePassword
+val hasReleaseSigning = cairoKeystore.exists() && cairoStorePassword.isNotEmpty() && cairoKeyAlias.isNotEmpty()
 
 android {
-    namespace = "com.kshare.phone"
+    namespace = "khaled.banzema.cairo.phone"
     compileSdk = 37
     defaultConfig {
-        applicationId = "com.kshare.app"
+        applicationId = "Banzema.Cairo"
         minSdk = 29
         targetSdk = 36
-        versionCode = envOr("KSHARE_VERSION_CODE", "10").toInt()
-        versionName = envOr("KSHARE_VERSION_NAME", "1.0.0")
+        versionCode = envOr("CAIRO_VERSION_CODE", "10").toInt()
+        versionName = envOr("CAIRO_VERSION_NAME", "1.0.0")
     }
     buildFeatures { compose = true }
     lint { checkReleaseBuilds = false }
 
     signingConfigs {
         if (hasReleaseSigning) {
-            create("kshare") {
-                storeFile = kshareKeystore
-                storePassword = kshareStorePassword
-                keyAlias = kshareKeyAlias
-                keyPassword = kshareKeyPassword
+            create("cairo") {
+                storeFile = cairoKeystore
+                storePassword = cairoStorePassword
+                keyAlias = cairoKeyAlias
+                keyPassword = cairoKeyPassword
             }
         }
     }
     buildTypes {
         getByName("debug") {
             isDebuggable = true
-            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("kshare")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("cairo")
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -46,7 +46,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("kshare")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("cairo")
         }
     }
 }

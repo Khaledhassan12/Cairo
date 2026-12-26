@@ -1,12 +1,12 @@
 name: ✨ Feature Request
-description: Suggest a new feature, UI improvement, or enhancement for K-Share.
+description: Suggest a new feature, UI improvement, or enhancement for Cairo.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea to make **K-Share** even better? Share the details below!
+        Have an idea to make **Cairo** even better? Share the details below!
 
   - type: dropdown
     id: target

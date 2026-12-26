@@ -1,6 +1,6 @@
-# K-Share v2.6.0 — Security, Testing & Modular Architecture
+# Cairo v2.6.0 — Security, Testing & Modular Architecture
 
-K-Share **v2.6.0** hardens the local transfer stack with mutual cryptographic authentication and 6-digit verification codes, closes archive/web attack vectors, introduces automated JVM unit & socket tests with Gradle Wrapper, fixes Wear OS package installation regressions, and modularizes the largest core and UI files across all modules.
+Cairo **v2.6.0** hardens the local transfer stack with mutual cryptographic authentication and 6-digit verification codes, closes archive/web attack vectors, introduces automated JVM unit & socket tests with Gradle Wrapper, fixes Wear OS package installation regressions, and modularizes the largest core and UI files across all modules.
 
 ---
 
@@ -21,7 +21,7 @@ K-Share **v2.6.0** hardens the local transfer stack with mutual cryptographic au
 
 - **Wear OS "Done" Screen APK Fix (`WearTransferScreens`):** Resolved `MediaStore` URIs to actual files on disk before launching installation, fixing the *"Invalid package"* error when tapping received APKs directly from the completion screen.
 - **Wear OS Splash Icon (`ic_splash_icon.xml`):** Restored the 9-lobe expressive star-badge splash vector with dynamic system accent colors (`system_accent1`).
-- **Silent App Updates (Android 12+):** Added `UPDATE_PACKAGES_WITHOUT_USER_ACTION` and configured `USER_ACTION_NOT_REQUIRED` / update ownership (`API 34+`) in `ApkBundleInstaller` so K-Share-installed apps can update without extra system confirmation prompts.
+- **Silent App Updates (Android 12+):** Added `UPDATE_PACKAGES_WITHOUT_USER_ACTION` and configured `USER_ACTION_NOT_REQUIRED` / update ownership (`API 34+`) in `ApkBundleInstaller` so Cairo-installed apps can update without extra system confirmation prompts.
 - **Manifest Permissions:** Added missing `ACCESS_NETWORK_STATE`, `CHANGE_NETWORK_STATE`, and `CHANGE_WIFI_MULTICAST_STATE` permissions for reliable LAN discovery on both Phone and Watch.
 
 ---
@@ -40,7 +40,7 @@ K-Share **v2.6.0** hardens the local transfer stack with mutual cryptographic au
 
 Refactored the largest monolithic files into focused, responsibility-based components without breaking existing APIs or UX:
 
-- **`:core`:** `KShareEngine` (`TransferProtocol`, `LanHandshake`, `WifiTransferTransport`), `LocalWebServer` (`LocalWebSecurity`), `ResumeStore` (pure JVM-compatible metadata storage)
+- **`:core`:** `CairoEngine` (`TransferProtocol`, `LanHandshake`, `WifiTransferTransport`), `LocalWebServer` (`LocalWebSecurity`), `ResumeStore` (pure JVM-compatible metadata storage)
 - **`:phone`:** `FileManager` (`FileManagerModels`, `FileManagerComponents`, `FileManagerSheets`), `SettingsScreen` (`SettingsComponents`, `SettingsSheets`), `QrSessionUi` (`QrScannerOverlay`, `QrSessionClient`), `AppUpdater` (`UpdateVerifier`)
 - **`:wear`:** `WearApp` (`WearGlyphs`, `WearCommonUi`, `WearTextAndNote`, `WearTransferScreens`, `WearFilesScreen`)
 
@@ -48,6 +48,6 @@ Refactored the largest monolithic files into focused, responsibility-based compo
 
 ## 📦 Downloads & Verification
 
-- **Phone:** `K-Share-phone-2.6.0.apk`
-- **Wear OS Watch:** `K-Share-watch-2.6.0.apk`
+- **Phone:** `Cairo-phone-2.6.0.apk`
+- **Wear OS Watch:** `Cairo-watch-2.6.0.apk`
 - **Checksums:** `SHA256SUMS.txt` (automatically verified by the in-app updater)

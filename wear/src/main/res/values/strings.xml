@@ -17,13 +17,13 @@
     <string name="percent_format">%1$d%%</string>
 
     <!-- System-Wide Activity Labels -->
-    <string name="label_package_installer">K-Share Package Installer</string>
+    <string name="label_package_installer">Cairo Package Installer</string>
 
     <!-- Errors -->
     <string name="error_open_wifi">Could not open Wi-Fi settings</string>
     <string name="error_delete_failed">Could not delete</string>
     <string name="error_cannot_send_folder">Folders cannot be sent</string>
-    <string name="error_no_access_screen">This permission screen is not available on the watch; grant it via ADB. The K-Share folder still works.</string>
+    <string name="error_no_access_screen">This permission screen is not available on the watch; grant it via ADB. The Cairo folder still works.</string>
 
     <!-- Home -->
     <string name="home_send">Send</string>
@@ -68,8 +68,8 @@
     <string name="action_clear_selection">Clear selection</string>
     <string name="action_grant_access">Grant access</string>
     <string name="action_grant_access_sub">View all files</string>
-    <string name="kshare_folder">K-Share folder</string>
-    <string name="kshare_folder_sub">Received files</string>
+    <string name="cairo_folder">Cairo folder</string>
+    <string name="cairo_folder_sub">Received files</string>
     <string name="loading">Loading…</string>
     <string name="empty_or_no_access">Empty or no access</string>
     <string name="file_folder">Folder</string>
