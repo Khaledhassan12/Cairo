@@ -337,7 +337,7 @@ internal fun AboutHeroCard(versionName: String, versionCode: Long) {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Cairo/كايرو",
+                text = "Cairo",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = scheme.onSurface,

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Cairo/كايرو Logo" width="100" />
+<img src="docs/icon.png" alt="Cairo Logo" width="100" />
 
-# Cairo/كايرو
+# Cairo
 
 **Fast, offline, encrypted file transfer between Android phones, Wear OS watches, and any browser.**
 
@@ -30,7 +30,7 @@
 
 ---
 
-**Cairo/كايرو** is the shortest path to sending files, apps, and notes between your devices—whether **phone-to-phone**, **phone-to-watch**, or **phone/watch-to-PC & iPhone** over a local QR web server. Open the app, pick your device, and send. No cloud, no accounts, no internet required—files stream directly over your local network.
+**Cairo** is the shortest path to sending files, apps, and notes between your devices—whether **phone-to-phone**, **phone-to-watch**, or **phone/watch-to-PC & iPhone** over a local QR web server. Open the app, pick your device, and send. No cloud, no accounts, no internet required—files stream directly over your local network.
 
 Built with **Material 3 Expressive**, it brings dynamic colors, progressive frosted glass bars, and pure AMOLED black to your phone, paired with a round-screen Wear OS layout, expressive edge buttons, custom Material splash branding, and Ambient (AOD) support on your watch.
 

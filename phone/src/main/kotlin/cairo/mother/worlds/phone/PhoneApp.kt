@@ -546,7 +546,7 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
                 .hazeSource(state = hazeState),
             topBar = {
                 LargeFlexibleTopAppBar(
-                    title = { Text("Cairo/كايرو") },
+                    title = { Text("Cairo") },
                     subtitle = {
                         AnimatedContent(
                             targetState = tab,

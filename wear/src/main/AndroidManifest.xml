@@ -34,7 +34,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Cairo/كايرو"
+        android:label="Cairo"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Cairo">
         <uses-library

@@ -59,7 +59,7 @@ class TransferForegroundService : Service() {
                     return START_NOT_STICKY
                 }
                 postUpdate(
-                    title = intent.getStringExtra(EXTRA_TITLE) ?: "Cairo/كايرو",
+                    title = intent.getStringExtra(EXTRA_TITLE) ?: "Cairo",
                     fileName = intent.getStringExtra(EXTRA_FILE_NAME).orEmpty(),
                     done = intent.getLongExtra(EXTRA_DONE, 0L),
                     total = intent.getLongExtra(EXTRA_TOTAL, 0L),
@@ -167,7 +167,7 @@ class TransferForegroundService : Service() {
             svcTr("Aktarım hazırlanıyor…", "Preparing transfer…")
         }
 
-        val chipText = if (indeterminate) "Cairo/كايرو" else "$percent%"
+        val chipText = if (indeterminate) "Cairo" else "$percent%"
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_cairo_tile)

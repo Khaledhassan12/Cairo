@@ -644,7 +644,7 @@ private fun UpdateSheetInternal(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         // 1) Cairo (Telefon / TV) Kartı
                         UpdateTargetCard(
-                            title = "Cairo/كايرو",
+                            title = "Cairo",
                             subtitle = if (phoneHasUpdate) {
                                 "v${st.phoneVersion} → ${rel.tag}" +
                                     if (rel.phoneApkSize > 0L) " · ${FileStore.sizeText(rel.phoneApkSize)}" else ""

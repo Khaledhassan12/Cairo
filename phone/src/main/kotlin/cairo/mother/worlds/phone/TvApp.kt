@@ -741,7 +741,7 @@ private fun TvExitDialogCard(
                 )
             }
             Text(
-                text = tvUiTr("Cairo'dan Çıkılsın mı?", "Exit Cairo/كايرو?"),
+                text = tvUiTr("Cairo'dan Çıkılsın mı?", "Exit Cairo?"),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = scheme.onSurface,
@@ -918,7 +918,7 @@ private fun TvNavRail(
                         .graphicsLayer { alpha = labelAlpha },
                 ) {
                     Text(
-                        text = "Cairo/كايرو",
+                        text = "Cairo",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,

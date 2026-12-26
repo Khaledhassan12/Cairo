@@ -130,7 +130,7 @@ jobs:
             <body>
               <div>
                 <p>Opening Cairo…</p>
-                <a id="open" href="cairo://pair">Open in Cairo/كايرو</a>
+                <a id="open" href="cairo://pair">Open in Cairo</a>
               </div>
               <script>
                 const target = "cairo://pair" + location.search;

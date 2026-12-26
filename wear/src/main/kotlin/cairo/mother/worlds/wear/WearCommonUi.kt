@@ -203,7 +203,7 @@ internal fun TransformingLazyColumnItemScope.KTitle(@Suppress("UNUSED_PARAMETER"
             ) { AppGlyph(22.dp, scheme.onPrimary) }
             Spacer(Modifier.size(8.dp))
             Column {
-                Text("Cairo/كايرو", style = MaterialTheme.typography.titleLarge, color = scheme.onPrimaryContainer)
+                Text("Cairo", style = MaterialTheme.typography.titleLarge, color = scheme.onPrimaryContainer)
                 Text(
                     "v$ver",
                     style = MaterialTheme.typography.labelSmall,

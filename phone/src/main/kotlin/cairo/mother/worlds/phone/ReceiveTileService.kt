@@ -17,7 +17,7 @@ class ReceiveTileService : TileService() {
         super.onStartListening()
         qsTile?.apply {
             state = Tile.STATE_INACTIVE
-            label = "Cairo/كايرو"
+            label = "Cairo"
             if (Build.VERSION.SDK_INT >= 29) {
                 subtitle = if (Locale.getDefault().language == "tr") "Dosya al" else "Receive"
             }

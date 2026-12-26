@@ -28,7 +28,7 @@ class CairoService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val statusText = intent?.getStringExtra(EXTRA_STATUS)?.takeIf { it.isNotBlank() } ?: "Cairo/كايرو"
+        val statusText = intent?.getStringExtra(EXTRA_STATUS)?.takeIf { it.isNotBlank() } ?: "Cairo"
         val iconRes = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_share
         val touchIntent = PendingIntent.getActivity(
             this,
@@ -40,7 +40,7 @@ class CairoService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Cairo/كايرو")
+            .setContentTitle("Cairo")
             .setContentText(statusText)
             .setSmallIcon(iconRes)
             .setContentIntent(touchIntent)
@@ -67,7 +67,7 @@ class CairoService : Service() {
     private fun ensureChannel() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val ch = NotificationChannel(CHANNEL_ID, "Cairo/كايرو", NotificationManager.IMPORTANCE_LOW).apply {
+            val ch = NotificationChannel(CHANNEL_ID, "Cairo", NotificationManager.IMPORTANCE_LOW).apply {
                 setShowBadge(false)
             }
             nm.createNotificationChannel(ch)
