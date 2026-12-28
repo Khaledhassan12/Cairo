@@ -72,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -126,6 +127,19 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
     val haptic = LocalHapticFeedback.current
     val state by vm.state.collectAsStateWithLifecycle()
     val selected by vm.selected.collectAsStateWithLifecycle()
+
+    // A watch cannot receive an app bundle: it has no room for another app's data and no way to
+    // install it. The tile stays visible, dimmed, and says why instead of failing mid-transfer.
+    val selectedHasBundle by produceState(initialValue = false, selected) {
+        value = withContext(Dispatchers.IO) {
+            selected.any { uriDisplayName(ctx, it)?.endsWith(".cairo", ignoreCase = true) == true }
+        }
+    }
+    val bundleUnsupportedNote = if (Locale.getDefault().language == "tr") {
+        "Uygulama paketi saate gönderilemez"
+    } else {
+        "An app bundle cannot go to a watch"
+    }
     val rawTab by vm.tab.collectAsStateWithLifecycle()
     val tab = if (rawTab == Tab.Files) Tab.Send else rawTab
     val deviceName by vm.deviceNameFlow.collectAsStateWithLifecycle()
@@ -154,21 +168,7 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
         }
     }
 
-    // An app bundle installs straight away: the receiver taps Install and that is the whole job.
     var autoInstalled by remember { mutableStateOf(setOf<String>()) }
-    LaunchedEffect(state.received) {
-        val fresh = state.received.firstOrNull {
-            it.name.endsWith(".cairo", ignoreCase = true) && it.uri !in autoInstalled
-        } ?: return@LaunchedEffect
-        autoInstalled = autoInstalled + fresh.uri
-        if (PackageInstallBus.pending.value == null) {
-            PackageInstallBus.pending.value = InstallRequest(
-                uri = Uri.parse(fresh.uri),
-                file = null,
-                displayName = fresh.name,
-            )
-        }
-    }
 
     LaunchedEffect(webState.received) {
         webState.received.forEach { item ->
@@ -429,7 +429,23 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
                 val live = vm.state.value.peers.firstOrNull {
                     it.id == peer.id || (it.name == peer.name && it.isWatch == peer.isWatch)
                 }
-                if (live != null) {
+                val carriesBundle = uris.any {
+                    uriDisplayName(ctx, it)?.endsWith(".cairo", ignoreCase = true) == true
+                }
+                if (live != null && live.isWatch && carriesBundle) {
+                    Toast.makeText(
+                        ctx,
+                        if (Locale.getDefault().language == "tr") {
+                            "Uygulama paketi saate gönderilemez"
+                        } else {
+                            "An app bundle cannot go to a watch"
+                        },
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    vm.setTab(Tab.Send)
+                    restartSearch()
+                    vm.setSelected(uris)
+                } else if (live != null) {
                     vm.setSelected(uris)
                     chosen = live
                     vm.sendTo(live)
@@ -585,6 +601,21 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
     val motion = MaterialTheme.motionScheme
     val scheme = MaterialTheme.colorScheme
     val pendingInstall by PackageInstallBus.pending.collectAsStateWithLifecycle()
+
+    // An app bundle installs straight away: the receiver taps Install and that is the whole job.
+    // The effect waits for a free sheet, so two bundles arriving together queue instead of clashing.
+    LaunchedEffect(state.received, pendingInstall) {
+        if (pendingInstall != null) return@LaunchedEffect
+        val fresh = state.received.firstOrNull {
+            it.name.endsWith(".cairo", ignoreCase = true) && it.uri !in autoInstalled
+        } ?: return@LaunchedEffect
+        autoInstalled = autoInstalled + fresh.uri
+        PackageInstallBus.pending.value = InstallRequest(
+            uri = Uri.parse(fresh.uri),
+            file = null,
+            displayName = fresh.name,
+        )
+    }
     val bundleOutcome by BundleOutcomeBus.pending.collectAsStateWithLifecycle()
     val viewingText by PhoneTextViewerBus.pending.collectAsStateWithLifecycle()
     val pullState = rememberPullToRefreshState()
@@ -752,6 +783,12 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
                                             PeerStage(
                                                 phase = phase,
                                                 peers = state.peers,
+                                                unsupportedPeerIds = if (selectedHasBundle) {
+                                                    state.peers.filter { it.isWatch }.map { it.id }.toSet()
+                                                } else {
+                                                    emptySet()
+                                                },
+                                                unsupportedNote = bundleUnsupportedNote,
                                                 chosen = chosen,
                                                 progress = state.overall,
                                                 sentCount = state.sentCount,
@@ -760,13 +797,21 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
                                                 holdingError = holdingError,
                                                 verificationCode = state.outgoingCode,
                                                 onPeer = { p ->
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    if (selected.isEmpty()) {
-                                                        pendingPeer = p
-                                                        fabMenuOpen = true
+                                                    if (selectedHasBundle && p.isWatch) {
+                                                        Toast.makeText(
+                                                            ctx,
+                                                            bundleUnsupportedNote,
+                                                            Toast.LENGTH_LONG,
+                                                        ).show()
                                                     } else {
-                                                        chosen = p
-                                                        vm.sendTo(p)
+                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        if (selected.isEmpty()) {
+                                                            pendingPeer = p
+                                                            fabMenuOpen = true
+                                                        } else {
+                                                            chosen = p
+                                                            vm.sendTo(p)
+                                                        }
                                                     }
                                                 },
                                                 onRetry = {

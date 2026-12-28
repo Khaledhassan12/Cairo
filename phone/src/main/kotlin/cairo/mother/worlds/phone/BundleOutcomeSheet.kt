@@ -230,9 +230,10 @@ private fun OneTapObb(
 ) {
     val scheme = MaterialTheme.colorScheme
     val ctx = LocalContext.current
-    val shizukuInstalled = InstallerPrivileges.isShizukuInstalled(ctx)
-    val shizukuRunning = InstallerPrivileges.isShizukuRunning()
-    val shizukuGranted = InstallerPrivileges.isShizukuGranted()
+    var refresh by remember { mutableStateOf(0) }
+    val shizukuInstalled = remember(refresh) { InstallerPrivileges.isShizukuInstalled(ctx) }
+    val shizukuRunning = remember(refresh) { InstallerPrivileges.isShizukuRunning() }
+    val shizukuGranted = remember(refresh) { InstallerPrivileges.isShizukuGranted() }
 
     Note(
         title = outcomeTr(
@@ -254,31 +255,60 @@ private fun OneTapObb(
             color = scheme.onSurfaceVariant,
         )
     } else if (outcome.obbStagingDir != null) {
-        when {
-            shizukuRunning && shizukuGranted -> Button(
-                onClick = { onRetry(false, true) },
-                modifier = Modifier.fillMaxWidth(),
+        val canRetryShizuku = shizukuRunning && shizukuGranted
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = {
+                    if (shizukuRunning && !shizukuGranted) {
+                        InstallerPrivileges.requestShizukuPermission()
+                        refresh++
+                    } else {
+                        onRetry(false, true)
+                    }
+                },
+                // Visible even when the device cannot use it, dimmed, with the reason below.
+                enabled = canRetryShizuku || shizukuRunning,
+                modifier = Modifier.weight(1f),
             ) {
-                Text(outcomeTr("Shizuku ile dene", "Try with Shizuku"))
-            }
-
-            shizukuRunning -> Button(
-                onClick = { InstallerPrivileges.requestShizukuPermission() },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(outcomeTr("Shizuku iznini ver", "Allow Shizuku"))
-            }
-
-            shizukuInstalled -> {
-                Note(
-                    title = outcomeTr("Shizuku kurulu ama çalışmıyor", "Shizuku is installed but not running"),
-                    body = outcomeTr(
-                        "Shizuku'yu başlat, sonra buradan tekrar dene.",
-                        "Start Shizuku, then try again here.",
-                    ),
+                Text(
+                    if (shizukuRunning && !shizukuGranted) {
+                        outcomeTr("Shizuku iznini ver", "Allow Shizuku")
+                    } else {
+                        outcomeTr("Shizuku ile dene", "Try with Shizuku")
+                    },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
+            }
+            FilledTonalButton(
+                onClick = { onRetry(true, false) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(outcomeTr("Root ile dene", "Try with root"))
+            }
+        }
+
+        if (!shizukuRunning) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = if (shizukuInstalled) {
+                    outcomeTr(
+                        "Shizuku kurulu ama çalışmıyor.",
+                        "Shizuku is installed but not running.",
+                    )
+                } else {
+                    outcomeTr(
+                        "Shizuku kurulu değil; root olmadan bu dosyaları yazmayı sağlar.",
+                        "Shizuku is not installed; it writes these files without root.",
+                    )
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (shizukuInstalled) {
+                    TextButton(
                         onClick = {
                             runCatching {
                                 ctx.packageManager
@@ -289,22 +319,8 @@ private fun OneTapObb(
                     ) {
                         Text(outcomeTr("Shizuku'yu aç", "Open Shizuku"))
                     }
-                    Button(onClick = { onRetry(false, true) }) {
-                        Text(outcomeTr("Tekrar dene", "Try again"))
-                    }
-                }
-            }
-
-            else -> {
-                Note(
-                    title = outcomeTr("Shizuku yok", "Shizuku is not installed"),
-                    body = outcomeTr(
-                        "Shizuku, root olmadan bu dosyaları yazmayı sağlayan bir araç.",
-                        "Shizuku is a tool that lets Cairo write these files without root.",
-                    ),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
+                } else {
+                    TextButton(
                         onClick = {
                             runCatching {
                                 ctx.startActivity(
@@ -317,9 +333,6 @@ private fun OneTapObb(
                         },
                     ) {
                         Text(outcomeTr("Shizuku nedir?", "What is Shizuku?"))
-                    }
-                    FilledTonalButton(onClick = { onRetry(true, false) }) {
-                        Text(outcomeTr("Root ile dene", "Try with root"))
                     }
                 }
             }

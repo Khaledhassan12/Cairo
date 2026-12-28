@@ -122,6 +122,8 @@ fun PeerStage(
     verificationCode: String? = null,
     onPeer: (Peer) -> Unit,
     onRetry: () -> Unit,
+    unsupportedPeerIds: Set<String> = emptySet(),
+    unsupportedNote: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
@@ -218,6 +220,7 @@ fun PeerStage(
             ) {
                 PeerGrid(
                     peers = displayPeers,
+                    unsupportedPeerIds = unsupportedPeerIds,
                     focusedPeer = focusedPeer,
                     focusedMode = focusedMode,
                     progress = progress,
@@ -246,6 +249,22 @@ fun PeerStage(
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
+        }
+        if (!unsupportedNote.isNullOrBlank() && unsupportedPeerIds.isNotEmpty()) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Text(
+                    text = unsupportedNote,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
         }
         AnimatedVisibility(
             visible = showBadges && phase == Phase.Found && !holdingError && !seenTapHint && peers.isNotEmpty(),
@@ -326,6 +345,7 @@ private fun PeerGrid(
     containerHeight: Dp,
     targetContainerHeight: Dp,
     onPeer: (Peer) -> Unit,
+    unsupportedPeerIds: Set<String> = emptySet(),
 ) {
     var skipInitialIds by remember { mutableStateOf(peers.map { it.id }.toSet()) }
     LaunchedEffect(Unit) { skipInitialIds = emptySet() }
@@ -382,6 +402,7 @@ private fun PeerGrid(
                     targetTileWidth = targetTileWidth,
                     showLabel = showLabel,
                     dimmedOut = isDimmedOut,
+                    unsupported = peer.id in unsupportedPeerIds,
                     animateEntry = peer.id !in skipInitialIds,
                     onClick = { onPeer(peer) },
                 )
@@ -403,6 +424,7 @@ private fun PeerGridItem(
     dimmedOut: Boolean,
     animateEntry: Boolean,
     onClick: () -> Unit,
+    unsupported: Boolean = false,
 ) {
     val spatialDp = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
     val spatialFloat = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -444,7 +466,8 @@ private fun PeerGridItem(
                 val s = appearScale.value * focusScale
                 scaleX = s
                 scaleY = s
-                alpha = (appearAlpha.value * focusAlpha).coerceIn(0f, 1f)
+                val base = appearAlpha.value * focusAlpha
+                alpha = (if (unsupported) base * 0.45f else base).coerceIn(0f, 1f)
                 translationY = appearOffsetY.value.dp.toPx()
             },
         horizontalAlignment = Alignment.CenterHorizontally,
