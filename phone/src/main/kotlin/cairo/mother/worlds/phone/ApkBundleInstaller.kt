@@ -204,12 +204,12 @@ object ApkBundleInstaller {
 
     fun isBundle(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return ext in setOf("apks", "xapk", "apkm")
+        return ext in setOf("apks", "xapk", "apkm", "cairo")
     }
 
     fun isPackage(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return ext in setOf("apk", "apks", "xapk", "apkm")
+        return ext in setOf("apk", "apks", "xapk", "apkm", "cairo")
     }
 
     suspend fun installFile(ctx: Context, file: File): String? {
@@ -546,7 +546,7 @@ private fun extractApksToTemp(ctx: Context, req: InstallRequest): ExtractedApks?
     }
 }
 
-private data class PackagePreview(
+internal data class PackagePreview(
     val appName: String,
     val packageName: String?,
     val versionName: String?,
@@ -560,6 +560,9 @@ private data class PackagePreview(
 )
 
 private fun inspectPackage(ctx: Context, req: InstallRequest): PackagePreview {
+    // A Cairo bundle is described by its own manifest, so the preview is read from that instead
+    // of pulling every APK out of a container that may be gigabytes.
+    CairoBundleInstaller.previewOf(ctx, req)?.let { return it }
     val apks = extractApksToTemp(ctx, req)
     if (apks == null) {
         return PackagePreview(
@@ -787,6 +790,38 @@ private fun PackageInstallContent(
                 (effectiveMode == AppSettings.INSTALLER_CAIRO && settings.bypassBackend == AppSettings.BYPASS_ROOT)
             val useShizuku = effectiveMode == AppSettings.INSTALLER_SHIZUKU ||
                 (effectiveMode == AppSettings.INSTALLER_CAIRO && settings.bypassBackend == AppSettings.BYPASS_SHIZUKU)
+
+            // A Cairo bundle carries the app plus its files. It runs its own flow and says what
+            // Android refused; everything else continues down the plain installer path.
+            val bundleResult = CairoBundleInstaller.install(
+                context = ctx,
+                req = req,
+                useRoot = useRoot,
+                useShizuku = useShizuku,
+                allowDowngrade = isDowngrade,
+            ) { progress = it }
+            if (bundleResult != null) {
+                installing = false
+                if (bundleResult.installError != null) {
+                    errorMsg = when (bundleResult.installError) {
+                        "incomplete-bundle" -> instTr(
+                            "Paket eksik, kurulum yapılmadı.",
+                            "The bundle is incomplete, nothing was installed.",
+                        )
+                        "unreadable-container" -> instTr(
+                            "Paket okunamadı.",
+                            "The bundle could not be read.",
+                        )
+                        else -> bundleResult.installError
+                    }
+                } else if (useRoot || useShizuku) {
+                    doneSuccess = true
+                } else {
+                    onDismiss()
+                }
+                BundleOutcomeBus.pending.value = bundleResult
+                return@launch
+            }
 
             val err = when {
                 useRoot -> ApkBundleInstaller.installViaPrivilegedShell(

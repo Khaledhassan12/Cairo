@@ -181,7 +181,7 @@ object FileBrowser {
 }
 
 object FileActions {
-    private val INSTALLABLE_EXTS = setOf("apk", "apks", "xapk", "apkm")
+    private val INSTALLABLE_EXTS = setOf("apk", "apks", "xapk", "apkm", "cairo")
 
     private fun authority(ctx: Context) = "${ctx.packageName}.cairo.files"
 
@@ -192,6 +192,7 @@ object FileActions {
 
     fun mimeOf(name: String): String {
         val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext == "cairo") return "application/zip"
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
     }
 

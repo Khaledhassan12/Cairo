@@ -100,6 +100,7 @@
                 <data android:pathSuffix=".apks" tools:targetApi="s" />
                 <data android:pathSuffix=".xapk" tools:targetApi="s" />
                 <data android:pathSuffix=".apkm" tools:targetApi="s" />
+                <data android:pathSuffix=".cairo" tools:targetApi="s" />
             </intent-filter>
         </activity>
 
