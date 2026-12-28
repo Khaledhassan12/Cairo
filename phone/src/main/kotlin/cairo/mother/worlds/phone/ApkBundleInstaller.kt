@@ -204,12 +204,12 @@ object ApkBundleInstaller {
 
     fun isBundle(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return ext in setOf("apks", "xapk", "apkm")
+        return ext in setOf("apks", "xapk", "apkm", "cairo")
     }
 
     fun isPackage(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return ext in setOf("apk", "apks", "xapk", "apkm")
+        return ext in setOf("apk", "apks", "xapk", "apkm", "cairo")
     }
 
     suspend fun installFile(ctx: Context, file: File): String? {

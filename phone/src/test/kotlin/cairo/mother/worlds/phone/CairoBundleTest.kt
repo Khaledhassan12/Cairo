@@ -1,5 +1,7 @@
 package cairo.mother.worlds.phone
 
+import java.io.File
+import java.io.FileInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -248,11 +250,11 @@ class CairoBundleTest {
     @Test
     fun `container name is safe and carries the version`() {
         assertEquals(
-            "Example_Game_1.4.5.apks",
+            "Example_Game_1.4.5.cairo",
             CairoBundle.containerName("Example Game", "1.4.5", "com.example.game"),
         )
         assertEquals(
-            "com_example_game.apks",
+            "com.example.game.cairo",
             CairoBundle.containerName("***", "", "com.example.game"),
         )
     }
@@ -275,5 +277,85 @@ class CairoBundleTest {
         assertTrue(!CairoBundle.isPackageName("game"))
         assertTrue(!CairoBundle.isPackageName("com.example.game/../x"))
         assertTrue(!CairoBundle.isPackageName("com..game"))
+    }
+
+    @Test
+    fun `container round trip keeps the parts and verifies them`() {
+        val dir = kotlin.io.path.createTempDirectory("cairo-bundle").toFile()
+        val base = File(dir, "base.apk").apply { writeBytes(ByteArray(4_096) { it.toByte() }) }
+        val split = File(dir, "split_config.arm64_v8a.apk").apply { writeBytes(ByteArray(1_024) { 7 }) }
+        val obb = File(dir, "main.10405.com.example.game.obb").apply { writeBytes(ByteArray(8_192) { 3 }) }
+        val container = File(dir, "Example.cairo")
+
+        val written = CairoBundleZip.write(
+            dest = container,
+            packageName = "com.example.game",
+            label = "Example Game",
+            versionCode = 10_405L,
+            versionName = "1.4.5",
+            minSdk = 24,
+            targetSdk = 34,
+            sources = listOf(
+                CairoBundleZip.SourcePart(CairoBundle.apkEntry("base.apk"), CairoBundle.Role.BASE, base),
+                CairoBundleZip.SourcePart(CairoBundle.apkEntry(split.name), CairoBundle.Role.SPLIT, split),
+                CairoBundleZip.SourcePart(
+                    CairoBundle.obbEntry("com.example.game", obb.name),
+                    CairoBundle.Role.OBB,
+                    obb,
+                ),
+            ),
+            skipped = listOf(CairoBundle.Skipped("app-data", "blocked-by-android")),
+        )
+
+        assertNotNull(written)
+        requireNotNull(written)
+        assertEquals(3, written.parts.size)
+        assertEquals(13_312L, written.totalBytes)
+
+        val manifest = CairoBundleZip.readManifest(container)
+        requireNotNull(manifest)
+        assertEquals("com.example.game", manifest.packageName)
+        assertEquals(1, manifest.skipped.size)
+
+        val out = File(dir, "out")
+        val extracted = FileInputStream(container).use { CairoBundleZip.extract(it, out, manifest) }
+        requireNotNull(extracted)
+        assertEquals(3, extracted.verified.size)
+        assertEquals(
+            CairoBundle.Completeness.Complete,
+            CairoBundle.completeness(manifest, extracted.verified),
+        )
+        assertEquals(8_192L, extracted.files[CairoBundle.obbEntry("com.example.game", obb.name)]?.length())
+    }
+
+    @Test
+    fun `a part that does not match its hash is not verified`() {
+        val dir = kotlin.io.path.createTempDirectory("cairo-bundle-tamper").toFile()
+        val base = File(dir, "base.apk").apply { writeBytes(ByteArray(1_024) { 1 }) }
+        val container = File(dir, "Tampered.cairo")
+        val written = CairoBundleZip.write(
+            dest = container,
+            packageName = "com.example.game",
+            label = "Example Game",
+            versionCode = 1L,
+            versionName = "1.0",
+            minSdk = 24,
+            targetSdk = 34,
+            sources = listOf(
+                CairoBundleZip.SourcePart(CairoBundle.apkEntry("base.apk"), CairoBundle.Role.BASE, base),
+            ),
+            skipped = emptyList(),
+        )
+        requireNotNull(written)
+
+        val lying = written.copy(parts = written.parts.map { it.copy(sha256 = "0".repeat(64)) })
+        val out = File(dir, "out")
+        val extracted = FileInputStream(container).use { CairoBundleZip.extract(it, out, lying) }
+        requireNotNull(extracted)
+        assertTrue(extracted.verified.isEmpty())
+        assertEquals(
+            CairoBundle.Completeness.MissingPart(CairoBundle.apkEntry("base.apk")),
+            CairoBundle.completeness(lying, extracted.verified),
+        )
     }
 }

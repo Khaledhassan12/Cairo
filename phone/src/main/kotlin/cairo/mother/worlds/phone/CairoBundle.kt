@@ -5,10 +5,10 @@ import java.util.Locale
 /**
  * Cairo Complete App Sharing container ("Cairo bundle").
  *
- * The container is a plain ZIP that keeps the `.apks` file name so that an older Cairo build,
- * which only knows how to pull `.apk` entries out of a bundle, still receives something it can
- * install. Everything Cairo-specific lives under the `cairo/` prefix and in [MANIFEST_ENTRY],
- * so nothing about this format is XAPK compatible.
+ * The container is a plain ZIP with the Cairo extension. Everything lives under the `cairo/`
+ * prefix and in [MANIFEST_ENTRY], so nothing about this format is XAPK compatible, and a receiver
+ * that does not understand it says so instead of half opening it. The extension is only a hint:
+ * a file is trusted as a bundle when its manifest parses and its parts verify.
  *
  * Layout:
  * ```
@@ -43,8 +43,7 @@ import java.util.Locale
  */
 internal object CairoBundle {
 
-    /** Kept as `.apks` on purpose: see the class comment about older receivers. */
-    const val EXTENSION = "apks"
+    const val EXTENSION = "cairo"
     const val MANIFEST_ENTRY = "cairo.bundle.txt"
     const val FORMAT_VERSION = 1
 

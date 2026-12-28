@@ -265,7 +265,7 @@ internal fun rememberBundleIcon(name: String, uri: String?): android.graphics.Bi
         uri,
     ) {
         value = withContext(Dispatchers.IO) {
-            if (!name.endsWith(".apks", ignoreCase = true)) return@withContext null
+            if (!name.endsWith(".cairo", ignoreCase = true)) return@withContext null
             val icon = AppBundleWriter.cachedIcon(context, name) ?: CairoBundleInstaller.ensureIcon(
                 context = context,
                 containerName = name,

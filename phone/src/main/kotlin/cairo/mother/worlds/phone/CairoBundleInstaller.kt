@@ -40,9 +40,9 @@ internal object CairoBundleInstaller {
 
     private const val STAGING_PREFIX = "cairo_bundle_"
 
-    /** True when the picked file is a `.apks` that carries a Cairo manifest. */
+    /** True when the picked file carries a Cairo manifest. The extension is only a hint. */
     fun isCairoBundle(context: Context, req: InstallRequest): Boolean {
-        if (!req.displayName.endsWith(".apks", ignoreCase = true)) return false
+        if (!ApkBundleInstaller.isBundle(req.displayName)) return false
         return runCatching {
             openStream(context, req)?.use { CairoBundleZip.readManifest(it) } != null
         }.getOrDefault(false)

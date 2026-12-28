@@ -122,7 +122,7 @@ private fun appTr(trText: String, enText: String): String =
     if (Locale.getDefault().language == "tr") trText else enText
 
 @Composable
-fun AppPicker(
+internal fun AppPicker(
     onPickApks: (List<Uri>) -> Unit,
     onPickAppBundle: (AppBundlePlan, Uri) -> Unit,
     onBack: () -> Unit,
