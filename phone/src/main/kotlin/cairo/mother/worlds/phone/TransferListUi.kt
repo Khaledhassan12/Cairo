@@ -19,6 +19,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -215,6 +216,7 @@ private fun SendingQueueRow(
     val ext = remember(t.name) {
         t.name.substringAfterLast('.', "").take(4).uppercase().ifBlank { "FILE" }
     }
+    val bundleIcon = rememberBundleIcon(t.name, t.uri)
     val isQueued = !t.finished && t.done <= 0L
 
     Surface(
@@ -240,7 +242,15 @@ private fun SendingQueueRow(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (t.finished) {
+                    if (bundleIcon != null) {
+                        Image(
+                            bitmap = bundleIcon.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(9.dp)),
+                        )
+                    } else if (t.finished) {
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
@@ -465,6 +475,7 @@ private fun TransferRow(
     val ext = remember(t.name) {
         t.name.substringAfterLast('.', "").take(4).uppercase().ifBlank { "FILE" }
     }
+    val bundleIcon = rememberBundleIcon(t.name, t.uri)
 
     Surface(
         shape = shape,
@@ -512,7 +523,15 @@ private fun TransferRow(
                         .background(if (t.finished) scheme.primaryContainer else scheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (t.finished) {
+                    if (bundleIcon != null) {
+                        Image(
+                            bitmap = bundleIcon.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                        )
+                    } else if (t.finished) {
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,

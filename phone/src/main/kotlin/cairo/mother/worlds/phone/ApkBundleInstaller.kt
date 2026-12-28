@@ -788,6 +788,38 @@ private fun PackageInstallContent(
             val useShizuku = effectiveMode == AppSettings.INSTALLER_SHIZUKU ||
                 (effectiveMode == AppSettings.INSTALLER_CAIRO && settings.bypassBackend == AppSettings.BYPASS_SHIZUKU)
 
+            // A Cairo bundle carries the app plus its files. It runs its own flow and says what
+            // Android refused; everything else continues down the plain installer path.
+            val bundleResult = CairoBundleInstaller.install(
+                context = ctx,
+                req = req,
+                useRoot = useRoot,
+                useShizuku = useShizuku,
+                allowDowngrade = isDowngrade,
+            ) { progress = it }
+            if (bundleResult != null) {
+                installing = false
+                if (bundleResult.installError != null) {
+                    errorMsg = when (bundleResult.installError) {
+                        "incomplete-bundle" -> instTr(
+                            "Paket eksik, kurulum yapılmadı.",
+                            "The bundle is incomplete, nothing was installed.",
+                        )
+                        "unreadable-container" -> instTr(
+                            "Paket okunamadı.",
+                            "The bundle could not be read.",
+                        )
+                        else -> bundleResult.installError
+                    }
+                } else if (useRoot || useShizuku) {
+                    doneSuccess = true
+                } else {
+                    onDismiss()
+                }
+                BundleOutcomeBus.pending.value = bundleResult
+                return@launch
+            }
+
             val err = when {
                 useRoot -> ApkBundleInstaller.installViaPrivilegedShell(
                     ctx, req, useShizuku = false, allowDowngrade = isDowngrade,

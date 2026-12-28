@@ -124,6 +124,7 @@ private fun appTr(trText: String, enText: String): String =
 @Composable
 fun AppPicker(
     onPickApks: (List<Uri>) -> Unit,
+    onPickAppBundle: (AppBundlePlan, Uri) -> Unit,
     onBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -164,6 +165,31 @@ fun AppPicker(
         if (chosen.isEmpty() || exporting) return
         exporting = true
         scope.launch {
+            val single = chosen.singleOrNull()
+            if (single != null) {
+                val plan = AppBundleProbe.forInstalledApp(
+                    context = ctx,
+                    packageName = single.packageName,
+                    label = single.label,
+                    sourceDir = single.sourceDir,
+                    splits = single.splitDirs,
+                    icon = single.icon,
+                )
+                if (plan.hasSomethingBeyondSplits) {
+                    val fallback = withContext(Dispatchers.IO) { exportAppToCache(ctx, single) }
+                    exporting = false
+                    if (fallback != null) {
+                        onPickAppBundle(plan, fallback)
+                    } else {
+                        Toast.makeText(
+                            ctx,
+                            appTr("Uygulama APK olarak hazırlanamadı.", "Failed to prepare app APK."),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                    return@launch
+                }
+            }
             val uris = withContext(Dispatchers.IO) {
                 chosen.mapNotNull { exportAppToCache(ctx, it) }
             }

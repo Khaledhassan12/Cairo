@@ -8,6 +8,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
 import android.os.Build
 import android.provider.MediaStore
 import android.view.HapticFeedbackConstants
@@ -67,6 +69,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -166,6 +169,10 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
     var showSettings by remember { mutableStateOf(false) }
     var showFilePicker by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
+    var bundlePlan by remember { mutableStateOf<AppBundlePlan?>(null) }
+    var bundleFallback by remember { mutableStateOf<Uri?>(null) }
+    var bundlePreparing by remember { mutableStateOf(false) }
+    var bundleProgress by remember { mutableFloatStateOf(0f) }
     var showWebShare by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var joinQrUrl by remember { mutableStateOf<String?>(null) }
@@ -387,7 +394,7 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted = CairoPermissions.granted(ctx) }
 
-    fun applyPickedUris(uris: List<Uri>) {
+    fun applyPickedUrisNow(uris: List<Uri>) {
         val peer = pendingPeer
         val openWeb = pendingWebShare
         pendingPeer = null
@@ -423,6 +430,32 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
                 vm.setSelected(uris)
             }
         }
+    }
+
+    fun applyPickedUris(uris: List<Uri>) {
+        if (bundlePlan == null && uris.isNotEmpty()) {
+            val named = uris.map { it to uriDisplayName(ctx, it) }
+            val apks = named.filter { (_, n) -> n != null && n.endsWith(".apk", ignoreCase = true) }
+            if (apks.size == 1) {
+                val (apkUri, apkName) = apks.first()
+                val others = named.filter { it.first != apkUri }.map { it.first }
+                scope.launch {
+                    val plan = if (others.isEmpty()) {
+                        AppBundleProbe.forApkUri(ctx, apkUri, apkName ?: "app.apk")
+                    } else {
+                        AppBundleProbe.forApkUriWithExtras(ctx, apkUri, apkName ?: "app.apk", others)
+                    }
+                    if (plan != null && plan.hasSomethingBeyondSplits) {
+                        bundlePlan = plan
+                        bundleFallback = apkUri
+                    } else {
+                        applyPickedUrisNow(uris)
+                    }
+                }
+                return
+            }
+        }
+        applyPickedUrisNow(uris)
     }
 
     val externalPicker = rememberLauncherForActivityResult(
@@ -536,6 +569,7 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
     val motion = MaterialTheme.motionScheme
     val scheme = MaterialTheme.colorScheme
     val pendingInstall by PackageInstallBus.pending.collectAsStateWithLifecycle()
+    val bundleOutcome by BundleOutcomeBus.pending.collectAsStateWithLifecycle()
     val viewingText by PhoneTextViewerBus.pending.collectAsStateWithLifecycle()
     val pullState = rememberPullToRefreshState()
 
@@ -934,7 +968,12 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
             AppPicker(
                 onPickApks = { uris ->
                     showAppPicker = false
-                    applyPickedUris(uris)
+                    applyPickedUrisNow(uris)
+                },
+                onPickAppBundle = { plan, fallback ->
+                    showAppPicker = false
+                    bundlePlan = plan
+                    bundleFallback = fallback
                 },
                 onBack = {
                     pendingPeer = null
@@ -1027,6 +1066,54 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
                 onDismiss = { PackageInstallBus.pending.value = null },
             )
         }
+
+        bundlePlan?.let { plan ->
+            AppBundleSheet(
+                plan = plan,
+                preparing = bundlePreparing,
+                progress = bundleProgress,
+                onInclude = {
+                    if (!bundlePreparing) {
+                        bundlePreparing = true
+                        bundleProgress = 0f
+                        scope.launch {
+                            val built = AppBundleWriter.build(ctx, plan) { bundleProgress = it }
+                            bundlePreparing = false
+                            bundlePlan = null
+                            if (built != null) {
+                                bundleFallback = null
+                                applyPickedUrisNow(listOf(Uri.fromFile(built.first)))
+                            } else {
+                                Toast.makeText(
+                                    ctx,
+                                    "Could not prepare the app files.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                        }
+                    }
+                },
+                onApkOnly = {
+                    val fallback = bundleFallback
+                    bundlePlan = null
+                    bundleFallback = null
+                    if (fallback != null) applyPickedUrisNow(listOf(fallback))
+                },
+                onDismiss = {
+                    if (!bundlePreparing) {
+                        bundlePlan = null
+                        bundleFallback = null
+                    }
+                },
+            )
+        }
+
+        bundleOutcome?.let { outcome ->
+            BundleOutcomeSheet(
+                outcome = outcome,
+                onDismiss = { BundleOutcomeBus.pending.value = null },
+            )
+        }
     }
 }
 
@@ -1042,4 +1129,12 @@ private fun pickedUris(data: Intent): List<Uri> {
     val clip = data.clipData
     if (clip != null) return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
     return listOfNotNull(data.data)
+}
+
+private fun uriDisplayName(context: Context, uri: Uri): String? {
+    if (uri.scheme == "file") return uri.lastPathSegment
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull() ?: uri.lastPathSegment
 }
