@@ -546,7 +546,7 @@ private fun extractApksToTemp(ctx: Context, req: InstallRequest): ExtractedApks?
     }
 }
 
-private data class PackagePreview(
+internal data class PackagePreview(
     val appName: String,
     val packageName: String?,
     val versionName: String?,
@@ -560,6 +560,9 @@ private data class PackagePreview(
 )
 
 private fun inspectPackage(ctx: Context, req: InstallRequest): PackagePreview {
+    // A Cairo bundle is described by its own manifest, so the preview is read from that instead
+    // of pulling every APK out of a container that may be gigabytes.
+    CairoBundleInstaller.previewOf(ctx, req)?.let { return it }
     val apks = extractApksToTemp(ctx, req)
     if (apks == null) {
         return PackagePreview(

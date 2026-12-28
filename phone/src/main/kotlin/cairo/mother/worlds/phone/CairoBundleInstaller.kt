@@ -26,6 +26,7 @@ internal data class BundleInstallOutcome(
     val installError: String?,
     val obb: ObbOutcome,
     val obbFolder: String?,
+    val obbStagingDir: String?,
     val extrasSaved: Int,
     val extrasFolder: String?,
     val skipped: List<CairoBundle.Skipped>,
@@ -73,6 +74,7 @@ internal object CairoBundleInstaller {
                 installError = "unreadable-container",
                 obb = ObbOutcome.NothingToPlace,
                 obbFolder = null,
+                obbStagingDir = null,
                 extrasSaved = 0,
                 extrasFolder = null,
                 skipped = manifest.skipped,
@@ -95,6 +97,7 @@ internal object CairoBundleInstaller {
                     installError = "incomplete-bundle",
                     obb = ObbOutcome.NothingToPlace,
                     obbFolder = null,
+                    obbStagingDir = null,
                     extrasSaved = 0,
                     extrasFolder = null,
                     skipped = manifest.skipped,
@@ -135,6 +138,7 @@ internal object CairoBundleInstaller {
                     installError = installError,
                     obb = ObbOutcome.NothingToPlace,
                     obbFolder = null,
+                    obbStagingDir = null,
                     extrasSaved = 0,
                     extrasFolder = null,
                     skipped = manifest.skipped,
@@ -153,6 +157,11 @@ internal object CairoBundleInstaller {
             )
             onProgress(0.9f)
 
+            val obbStagingDir = if (obbOutcome is ObbOutcome.NeedsManual) {
+                stageObbFiles(context, manifest.packageName, obbFiles)
+            } else {
+                null
+            }
             val safeLabel = safeFolderLabel(manifest.label)
             val obbFolder = if (obbOutcome is ObbOutcome.NeedsManual) {
                 saveExtras(
@@ -184,6 +193,7 @@ internal object CairoBundleInstaller {
                 installError = null,
                 obb = obbOutcome,
                 obbFolder = obbFolder,
+                obbStagingDir = obbStagingDir,
                 extrasSaved = extras.size,
                 extrasFolder = folder,
                 skipped = manifest.skipped,
@@ -294,6 +304,73 @@ internal object CairoBundleInstaller {
             val ok = open()?.use { CairoBundleZip.readIcon(it, manifest, target) } ?: false
             if (ok) target else null
         }.getOrNull()
+    }
+
+    /**
+     * Keeps a private copy of the expansion files so a retry can run without asking the user to
+     * find anything. The shell cannot read this folder, which is why the copy streams the bytes
+     * into the shell instead of handing it a path.
+     */
+    private fun stageObbFiles(context: Context, packageName: String, files: List<File>): String? {
+        if (files.isEmpty()) return null
+        val dir = File(context.cacheDir, "bundle_obb/$packageName").apply { mkdirs() }
+        var copied = 0
+        files.forEach { file ->
+            val ok = runCatching {
+                file.copyTo(File(dir, file.name), overwrite = true)
+                true
+            }.getOrDefault(false)
+            if (ok) copied++
+        }
+        return if (copied > 0) dir.absolutePath else null
+    }
+
+    /** One tap retry of the expansion copy, after the user granted Shizuku or root. */
+    suspend fun retryObb(
+        context: Context,
+        packageName: String,
+        stagingDir: String,
+        useRoot: Boolean,
+        useShizuku: Boolean,
+    ): ObbOutcome = withContext(Dispatchers.IO) {
+        val files = File(stagingDir).listFiles()?.filter { it.isFile } ?: emptyList()
+        if (files.isEmpty()) return@withContext ObbOutcome.Failed("staged files are gone")
+        ObbInstaller.place(context, packageName, files, useRoot, useShizuku)
+    }
+
+    /** Fast preview from the manifest, so the sheet never unpacks a bundle just to describe it. */
+    fun previewOf(context: Context, req: InstallRequest): PackagePreview? {
+        if (!isCairoBundle(context, req)) return null
+        val manifest = openStream(context, req)?.use { CairoBundleZip.readManifest(it) } ?: return null
+        val installed = runCatching {
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.packageManager.getPackageInfo(
+                    manifest.packageName,
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(manifest.packageName, 0)
+            }
+        }.getOrNull()
+        val iconFile = File(context.cacheDir, "cairo_preview_${System.nanoTime()}.png")
+        val icon = runCatching {
+            openStream(context, req)?.use { CairoBundleZip.readIcon(it, manifest, iconFile) } == true
+        }.getOrDefault(false).let { ok ->
+            if (ok) android.graphics.BitmapFactory.decodeFile(iconFile.absolutePath) else null
+        }
+        return PackagePreview(
+            appName = manifest.label,
+            packageName = manifest.packageName,
+            versionName = manifest.versionName,
+            versionCode = manifest.versionCode,
+            installedVersion = installed?.versionName,
+            installedVersionCode = installed?.longVersionCode,
+            targetSdkVersion = manifest.targetSdk,
+            totalSize = manifest.totalBytes,
+            splitCount = manifest.apkParts.size,
+            icon = icon,
+        )
     }
 
     private fun safeFolderLabel(label: String): String =

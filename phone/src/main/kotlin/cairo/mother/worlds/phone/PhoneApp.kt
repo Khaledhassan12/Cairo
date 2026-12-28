@@ -154,6 +154,22 @@ fun PhoneApp(vm: CairoViewModel, settings: AppSettings, onReady: () -> Unit = {}
         }
     }
 
+    // An app bundle installs straight away: the receiver taps Install and that is the whole job.
+    var autoInstalled by remember { mutableStateOf(setOf<String>()) }
+    LaunchedEffect(state.received) {
+        val fresh = state.received.firstOrNull {
+            it.name.endsWith(".cairo", ignoreCase = true) && it.uri !in autoInstalled
+        } ?: return@LaunchedEffect
+        autoInstalled = autoInstalled + fresh.uri
+        if (PackageInstallBus.pending.value == null) {
+            PackageInstallBus.pending.value = InstallRequest(
+                uri = Uri.parse(fresh.uri),
+                file = null,
+                displayName = fresh.name,
+            )
+        }
+    }
+
     LaunchedEffect(webState.received) {
         webState.received.forEach { item ->
             historyStore.recordWebReceived(item)

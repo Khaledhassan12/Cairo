@@ -10,6 +10,18 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.dynamicColorScheme
@@ -19,11 +31,24 @@ import java.util.Locale
 
 class WearExternalInstallActivity : ComponentActivity() {
     private var installSource by mutableStateOf<InstallSource?>(null)
+    private var bundleRefusal by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        installSource = buildInstallSource(intent)
-        if (installSource == null) {
+        val data = intent?.data
+        if (data == null) {
+            finish()
+            return
+        }
+        val requested = resolveWearDisplayName(this, data)
+        if (requested.endsWith(".cairo", ignoreCase = true)) {
+            // A watch cannot hold an app's expansion files, so a bundle stops here with one line
+            // instead of opening a file list or hanging on an install that cannot work.
+            bundleRefusal = "Open this app bundle on your phone"
+        } else {
+            installSource = buildInstallSource(intent)
+        }
+        if (installSource == null && bundleRefusal == null) {
             finish()
             return
         }
@@ -31,6 +56,19 @@ class WearExternalInstallActivity : ComponentActivity() {
         setContent {
             val scheme = dynamicColorScheme(this@WearExternalInstallActivity) ?: ColorScheme()
             MaterialTheme(colorScheme = scheme) {
+                bundleRefusal?.let { message ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(text = message, textAlign = TextAlign.Center)
+                        Spacer(Modifier.size(8.dp))
+                        Button(onClick = { finish() }) { Text("OK") }
+                    }
+                }
                 installSource?.let { src ->
                     WearInstallerScreen(
                         source = src,
