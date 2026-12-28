@@ -89,30 +89,43 @@ internal object ObbInstaller {
     }
 
     /**
-     * Copies through `sh` running as shell (Shizuku) or root. The app cannot read the destination
-     * afterwards, so the script prints the size of each file it wrote and we compare that.
+     * Copies through `sh` running as shell (Shizuku) or root.
+     *
+     * The bytes are streamed into `cat > path` rather than passed to `cp`: the shell user cannot
+     * read Cairo's private cache, so a `cp` from the cache would fail no matter how correct the
+     * destination is. Each file is verified by asking the shell for its size afterwards, because
+     * the app cannot read the destination to check it itself.
      */
     private fun shellCopy(dest: File, files: List<File>, useShizuku: Boolean): Boolean {
-        val script = buildString {
-            append("mkdir -p ").append(quote(dest.absolutePath)).append(" && ")
-            files.forEach { file ->
-                append("cp ").append(quote(file.absolutePath)).append(' ')
-                append(quote(File(dest, file.name).absolutePath)).append(" && ")
+        val dir = quote(dest.absolutePath)
+        for (file in files) {
+            val target = quote(File(dest, file.name).absolutePath)
+            val process = startProcess("mkdir -p $dir && cat > $target && stat -c %s $target", useShizuku)
+                ?: return false
+            val streamed = runCatching {
+                FileInputStream(file).use { ins ->
+                    process.outputStream.use { os -> ins.copyTo(os, 256 * 1024) }
+                }
+                true
+            }.getOrDefault(false)
+            val output = runCatching { process.inputStream.bufferedReader().readText() }.getOrDefault("")
+            val code = runCatching { process.waitFor() }.getOrDefault(-1)
+            if (!streamed || code != 0) {
+                android.util.Log.w("CairoBundle", "privileged copy failed for ${file.name} (exit=$code)")
+                runCatching { process.destroy() }
+                return false
             }
-            files.forEach { file ->
-                append("stat -c %s ").append(quote(File(dest, file.name).absolutePath)).append("; ")
+            val written = output.lineSequence().mapNotNull { it.trim().toLongOrNull() }.lastOrNull()
+            if (written != file.length()) {
+                android.util.Log.w("CairoBundle", "privileged copy size mismatch for ${file.name}")
+                return false
             }
         }
-        val output = runShell(script, useShizuku) ?: return false
-        val sizes = output.lineSequence()
-            .mapNotNull { it.trim().toLongOrNull() }
-            .toList()
-        if (sizes.size != files.size) return false
-        return files.indices.all { sizes[it] == files[it].length() }
+        return true
     }
 
-    private fun runShell(script: String, useShizuku: Boolean): String? = runCatching {
-        val process: Process = if (useShizuku) {
+    private fun startProcess(script: String, useShizuku: Boolean): Process? = runCatching {
+        if (useShizuku) {
             val method = Shizuku::class.java.getDeclaredMethod(
                 "newProcess",
                 Array<String>::class.java,
@@ -124,13 +137,6 @@ internal object ObbInstaller {
         } else {
             Runtime.getRuntime().exec(arrayOf("su", "-c", script))
         }
-        val out = process.inputStream.bufferedReader().readText()
-        val err = process.errorStream.bufferedReader().readText()
-        val code = process.waitFor()
-        if (code != 0) {
-            android.util.Log.w("CairoBundle", "privileged copy failed: $err")
-        }
-        if (code == 0) out else null
     }.getOrNull()
 
     private fun quote(path: String): String = "'" + path.replace("'", "") + "'"
