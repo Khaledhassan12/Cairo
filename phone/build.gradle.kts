@@ -79,5 +79,9 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
+    // Declares the host ComponentActivity in the debug manifest, so the Compose
+    // test rule can resolve the activity it launches. Without it Robolectric
+    // fails with "Unable to resolve activity for Intent ... ComponentActivity".
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))
 }
