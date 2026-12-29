@@ -54,5 +54,5 @@ jobs:
       report-only: true
       # first run records the golden and uploads it; commit that PNG, then switch
       # this to :phone:verifyRoborazziDebug
-      screenshot-task: :phone:recordRoborazziDebug
+      screenshot-task: :phone:recordRoborazziDebug --rerun-tasks
       lint-task: :phone:lintDebug
