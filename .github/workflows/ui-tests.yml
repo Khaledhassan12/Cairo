@@ -42,7 +42,7 @@ jobs:
     uses: Khaledhassan12/android-qa-harness/.github/workflows/android-ui-tests.yml@main
     with:
       app: cairo
-      apk-artifact: cairo-debug
+      apk-artifact: app-debug     # must match the name build-debug uploads above
       api-level: 34
       report-only: true              # flip to false once it has been green for a week
 
