@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 val cairoKeystore = rootProject.file("cairo.jks")
@@ -22,6 +23,9 @@ android {
         versionName = envOr("CAIRO_VERSION_NAME", "1.0.0")
     }
     buildFeatures { compose = true }
+    // The dialog under test reads a string resource, so the unit test needs
+    // the merged resources on its classpath.
+    testOptions { unitTests.isIncludeAndroidResources = true }
     lint { checkReleaseBuilds = false }
 
     signingConfigs {
@@ -71,4 +75,9 @@ dependencies {
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(platform(libs.compose.bom))
 }
