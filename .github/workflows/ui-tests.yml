@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  # The quality workflow it calls asks for this to comment its report.
+  pull-requests: write
 
 concurrency:
   group: ui-tests-${{ github.ref }}
